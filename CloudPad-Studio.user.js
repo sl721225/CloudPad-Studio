@@ -3,7 +3,7 @@
 // @homepageURL https://github.com/sl721225/CloudPad-Studio
 // @supportURL  https://github.com/sl721225/CloudPad-Studio/issues
 // @namespace    http://tampermonkey.net/
-// @version      15.8.0
+// @version      15.8.1
 // @updateURL    https://raw.githubusercontent.com/sl721225/CloudPad-Studio/v15-development/CloudPad-Studio.user.js
 // @downloadURL  https://raw.githubusercontent.com/sl721225/CloudPad-Studio/v15-development/CloudPad-Studio.user.js
 // @description  獨立輸入來源、類比巨集、六組佈局、賽車與極簡 HUD。安裝前請停用舊版。
@@ -26,7 +26,7 @@
  */
 (function () {
     'use strict';
-    const VERSION = '15.8.0';
+    const VERSION = '15.8.1';
     const APP_NAME = 'CloudPad Studio (Dev)';
     const UPDATE_CHANNEL='dev';
     const DEV_SCRIPT_URL='https://raw.githubusercontent.com/sl721225/CloudPad-Studio/v15-development/CloudPad-Studio.user.js';
@@ -1605,17 +1605,25 @@
             .v15-card input[type=number]{width:80px}.v15-card input[type=checkbox]{width:auto}.v15-card select{max-width:180px}
             .v15-table{width:100%;border-collapse:collapse;font-size:10px}.v15-table th,.v15-table td{text-align:left;padding:4px;border-bottom:1px solid var(--line)}.v15-table input[type=number]{width:65px}.v15-table select{max-width:80px;padding:4px}
             .v15-scroll{overflow:auto;max-height:260px}.v15-message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:6px 0}.v15-message:empty{display:none}
-            .quickbar{position:fixed;right:8px;top:35%;z-index:6;pointer-events:auto;background:#111c29e8;border:1px solid var(--line);border-radius:12px;padding:6px;max-width:155px;max-height:65vh;overflow:auto}
-            .quickbar button{display:block;width:100%;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v15-diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.6 monospace;user-select:text}
+            .quickbar{position:fixed;right:8px;top:35%;z-index:6;pointer-events:auto;width:44px;height:44px}
+            .quickbar .quick-gear{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:#111c29e8;color:#e5edf5;font-size:23px;line-height:1;touch-action:none}
+            .quick-gear[data-active=true]::after{content:'';position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:#6ce6ae;box-shadow:0 0 0 2px #111c29}
+            .quick-items{position:absolute;right:100%;top:0;margin-right:6px;width:min(168px,calc(100vw - 66px));max-height:var(--quick-room,65vh);overflow:auto;overscroll-behavior:contain;background:#111c29;border:1px solid var(--line);border-radius:12px;padding:6px}
+            .quickbar[data-edge=left] .quick-items{right:auto;left:100%;margin-right:0;margin-left:6px}
+            .quickbar[data-direction=up] .quick-items{top:auto;bottom:0}
+            .quick-items button{display:block;width:100%;min-height:36px;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v15-diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.6 monospace;user-select:text}
             `;app.shadow.append(style);
             this.addPage('input',()=>translateUI('輸入'),this.inputPage());this.addPage('shortcuts',()=>translateUI('快捷／保護'),this.shortcutPage());this.addPage('backup',()=>translateUI('備份'),this.backupPage());this.addPage('diagnostics',()=>translateUI('診斷'),this.diagnosticPage());
             this.editorCard=this.editorPage();this.panel.pages.macro.append(this.editorCard);this.mountMacroWindow();this.panel.pages.layout.append(this.layoutPage());
             this.touchSettings=this.touchSettingsPage();this.panel.pages.layout.append(this.touchSettings);
             this.quickbar=el('aside','quickbar');setLabel(this.quickbar,"aria-label",()=>translateUI('巨集快捷列'));
-            this.quickToggle=button(()=>translateUI('巨集 ▸'),()=>{this.p.quickbarCollapsed=!this.p.quickbarCollapsed;app.config.save();this.syncQuickbar();});this.quickItems=el('div');this.quickButtons=[];
-            for(let s=1;s<=6;s++){const b=button(()=>`${s}`,()=>{if(app.macro.playing&&app.macro.slot===s){app.macro.stop('button');this.panel.refresh();}else app.playMacro(this.p.quickbarLoop,s);});this.quickButtons.push(b);this.quickItems.append(b);}
+            this.quickOpen=false;this.quickToggle=button('⚙',e=>{if(e.detail===0)this.setQuickOpen(!this.quickOpen);},'quick-gear');setLabel(this.quickToggle,'aria-label',()=>translateUI('巨集快捷列'));setLabel(this.quickToggle,'title',()=>translateUI('巨集快捷列'));this.quickItems=el('div','quick-items');this.quickItems.id='cloudpad-quick-items';this.quickToggle.setAttribute('aria-controls',this.quickItems.id);this.quickButtons=[];
+            for(let s=1;s<=6;s++){const b=button(()=>`${s}`,()=>{this.setQuickOpen(false,true);if(app.macro.playing&&app.macro.slot===s){app.macro.stop('button');this.panel.refresh();}else app.playMacro(this.p.quickbarLoop,s);});this.quickButtons.push(b);this.quickItems.append(b);}
             this.quickLoop=button(()=>'',()=>{this.p.quickbarLoop=!this.p.quickbarLoop;app.config.save();this.syncQuickbar();});this.quickItems.prepend(this.quickLoop);
-            this.quickItems.append(button(()=>translateUI('新增／管理巨集'),()=>this.toggleMacroWindow(true)));this.quickItems.append(button(()=>translateUI('■ 全停'),()=>app.stopAll(),'danger'));this.quickbar.append(this.quickToggle,this.quickItems);app.shadow.append(this.quickbar);this.quickGrip=el('div','float-grip','⠿');setLabel(this.quickGrip,'aria-label',()=>translateUI('拖曳快捷列'));this.quickbar.prepend(this.quickGrip);this.bindFloating(this.quickGrip,this.quickbar,'quickbarPos',true);this.placeFloating(this.quickbar,'quickbarPos',true);
+            this.quickItems.append(button(()=>translateUI('新增／管理巨集'),()=>{this.setQuickOpen(false,true);this.toggleMacroWindow(true);}));this.quickItems.append(button(()=>translateUI('■ 全停'),()=>{this.setQuickOpen(false,true);app.stopAll();},'danger'));this.quickbar.append(this.quickToggle,this.quickItems);app.shadow.append(this.quickbar);this.placeFloating(this.quickbar,'quickbarPos',true);
+            app.pointers.bind(this.quickToggle,event=>{const r=this.quickbar.getBoundingClientRect(),x=event.clientX,y=event.clientY;let moved=false;return{move:e=>{const dx=e.clientX-x,dy=e.clientY-y;if(!moved&&Math.hypot(dx,dy)<7)return;if(!moved){moved=true;this.quickDragging=true;this.setQuickOpen(false);}this.quickbar.style.left=`${r.left+dx}px`;this.quickbar.style.top=`${r.top+dy}px`;},end:(_,cancel)=>{this.quickDragging=false;if(moved){if(cancel){this.quickbar.style.left=`${r.left}px`;this.quickbar.style.top=`${r.top}px`;}this.positionQuickbar();if(!cancel){this.p.quickbarPos={x:this.quickbar.style.left,y:this.quickbar.style.top};app.config.save();}}else if(!cancel){this.quickToggle.focus({preventScroll:true});this.setQuickOpen(!this.quickOpen);}}};});
+            window.addEventListener('pointerdown',event=>{if(this.quickOpen&&!event.composedPath().includes(this.quickbar))this.setQuickOpen(false);},{capture:true,signal:app.signal});
+            window.addEventListener('keydown',event=>{if(this.quickOpen&&event.key==='Escape'){event.preventDefault();event.stopPropagation();this.setQuickOpen(false,true);}},{capture:true,signal:app.signal});
             app.signal.addEventListener('abort',()=>{this.fileToken++;for(const url of this.urls)URL.revokeObjectURL(url);this.urls.clear();},{once:true});
             this.panel.refresh();this.syncQuickbar();
         }
@@ -1703,7 +1711,7 @@
             header.append(grip,button('?',()=>help.hidden=!help.hidden),button(()=>translateUI('重設位置'),()=>{this.p.macroWindowPos=null;this.app.config.save();this.placeFloating(this.macroWindow,'macroWindowPos');}),button('×',()=>this.toggleMacroWindow(false)));
             this.macroWindow.append(header,help,this.panel.pages.macro);this.app.shadow.append(this.macroWindow);this.panel.pages.macro.hidden=false;this.arrangeStudio();
             this.bindFloating(grip,this.macroWindow,'macroWindowPos');
-            window.addEventListener('resize',()=>{this.fitFloating(this.macroWindow,'macroWindowPos');this.fitFloating(this.quickbar,'quickbarPos',true);this.refreshTimeline();},{signal:this.app.signal});
+            window.addEventListener('resize',()=>{this.fitFloating(this.macroWindow,'macroWindowPos');this.positionQuickbar();this.refreshTimeline();},{signal:this.app.signal});
         }
         toggleMacroWindow(open=this.macroWindow.hidden) {
             this.macroWindow.hidden=!open;if(open){this.panel.pages.macro.hidden=false;this.placeFloating(this.macroWindow,'macroWindowPos');if(!this.draft)this.loadEditor(this.app.macro.slot);else if(this.editSlot!==this.app.macro.slot)this.requestMacroSlot(this.app.macro.slot);this.refreshTimeline();this.panel.refreshStatus();}
@@ -2030,8 +2038,15 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
             const page=el('div'),c=this.card(()=>translateUI('輸入測試中心'),page);c.append(el('div','hint',()=>translateUI('RAW：虛擬原始輸入；OUT：套用曲線與映射後的虛擬輸出。實體原始與處理後數值分開列出，不宣稱可量測雲端遊戲延遲。')));
             this.diagnostics=el('pre','v15-diagnostics');c.append(this.diagnostics,button(()=>translateUI('清除虛擬輸入／全停'),()=>this.app.stopAll(),'danger'));return page;
         }
+        setQuickOpen(open,restoreFocus=false) {
+            this.quickOpen=open&&this.p.showQuickbar;this.syncQuickbar();if(restoreFocus&&!this.quickbar.hidden)this.quickToggle.focus({preventScroll:true});
+        }
+        positionQuickbar() {
+            if(this.quickbar.hidden||this.quickDragging)return;this.fitFloating(this.quickbar,'quickbarPos',true);const r=this.quickbar.getBoundingClientRect();const down=innerHeight-r.top-8,up=r.bottom-8;
+            this.quickbar.dataset.edge=r.left+r.width/2<innerWidth/2?'left':'right';this.quickbar.dataset.direction=down>=up?'down':'up';this.quickbar.style.setProperty('--quick-room',`${Math.max(down,up)}px`);
+        }
         syncQuickbar() {
-            if(!this.quickbar)return;setText(this.quickLoop,()=>this.p.quickbarLoop?translateUI('↻ 循環'):translateUI('▶ 單次'));this.quickLoop.setAttribute('aria-pressed',String(this.p.quickbarLoop));this.quickLoop.hidden=!Object.values(this.p.macros).some(m=>m.events.length);this.quickbar.hidden=!this.p.showQuickbar;this.quickItems.hidden=this.p.quickbarCollapsed;setText(this.quickToggle,()=>this.p.quickbarCollapsed?translateUI('巨集 ▸'):translateUI('巨集 ▾'));this.quickToggle.setAttribute('aria-expanded',String(!this.p.quickbarCollapsed));this.fitFloating(this.quickbar,'quickbarPos',true);
+            if(!this.quickbar)return;setText(this.quickLoop,()=>this.p.quickbarLoop?translateUI('↻ 循環'):translateUI('▶ 單次'));this.quickLoop.setAttribute('aria-pressed',String(this.p.quickbarLoop));this.quickLoop.hidden=!Object.values(this.p.macros).some(m=>m.events.length);this.quickbar.hidden=!this.p.showQuickbar;if(this.quickbar.hidden)this.quickOpen=false;this.quickItems.hidden=!this.quickOpen;this.quickToggle.setAttribute('aria-expanded',String(this.quickOpen));this.quickToggle.dataset.active=String(this.app.macro.playing||this.app.macro.recording);this.positionQuickbar();
             this.quickButtons.forEach((b,i)=>{const m=this.p.macros[i+1];b.hidden=!m.events.length;setText(b,()=>`${this.app.macro.playing&&this.app.macro.slot===i+1&&this.app.macro.loop?'↻ ':''}${i+1} ${m.name||translateUI('未命名')}`);setLabel(b,'title',()=>m.name||(translateUI("巨集 ")+String(i+1)));b.disabled=this.app.macro.recording||this.app.layout.editing||!m.events.length;b.classList.toggle('on',this.app.macro.playing&&this.app.macro.slot===i+1);});
         }
         tick(now) {
