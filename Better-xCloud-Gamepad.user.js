@@ -3,7 +3,7 @@
 // @homepageURL https://github.com/sl721225/CloudPad-Studio
 // @supportURL  https://github.com/sl721225/CloudPad-Studio/issues
 // @namespace    http://tampermonkey.net/
-// @version      15.8.1
+// @version      15.9.0
 // @updateURL    https://raw.githubusercontent.com/sl721225/CloudPad-Studio/v15-development/CloudPad-Studio.user.js
 // @downloadURL  https://raw.githubusercontent.com/sl721225/CloudPad-Studio/v15-development/CloudPad-Studio.user.js
 // @description  獨立輸入來源、類比巨集、六組佈局、賽車與極簡 HUD。安裝前請停用舊版。
@@ -26,7 +26,7 @@
  */
 (function () {
     'use strict';
-    const VERSION = '15.8.1';
+    const VERSION = '15.9.0';
     const APP_NAME = 'CloudPad Studio (Dev)';
     const UPDATE_CHANNEL='dev';
     const DEV_SCRIPT_URL='https://raw.githubusercontent.com/sl721225/CloudPad-Studio/v15-development/CloudPad-Studio.user.js';
@@ -417,6 +417,7 @@
     Object.assign(EN,{"切換巨集：尚未儲存": "Switch macro: unsaved changes", "有未儲存的修改。切換前要如何處理？": "There are unsaved changes. What should happen before switching?", "儲存後切換": "Save and switch", "捨棄後切換": "Discard and switch", "取消，繼續編輯": "Cancel, keep editing"});
     EN['請先儲存或捨棄目前修改，再匯入此槽位。']='Save or discard the current edits before importing into this slot.';
     Object.assign(EN,{"十字上": "D-pad up", "十字下": "D-pad down", "十字左": "D-pad left", "十字右": "D-pad right", "⋯ 更多": "⋯ More", "錄製設定": "Recording settings", "循環": "Loop", "循環開關：影響下一次播放": "Loop toggle: applies to the next playback", "↶ 復原": "↶ Undo", "↷ 重做": "↷ Redo", "儲存": "Save", "＋ 新增": "+ Add", "● 未儲存": "● Unsaved", "✓ 已儲存": "✓ Saved", "沒有可播放的動作。": "No actions to play.", "新增動作": "Add action", "同時開始": "Start together", "預設接在選取動作後；勾選同時開始可重疊操作。": "Starts after the selected action by default. Choose Start together to overlap inputs.", "事件精度": "Event precision", "連動後續": "Move later actions", "等待時間": "Wait duration", "等待區段已變更，請重新選取。": "This wait has changed. Select it again.", "拖曳等待時間": "Resize wait duration", "刪除等待": "Delete wait", "持續時間": "Duration", "進階設定": "Advanced", "刪除動作": "Delete action", "選取時間軸上的動作或等待區段，或按「＋ 新增」。": "Select an action or wait on the timeline, or use + Add."});
+    Object.assign(EN,{"鍵鼠模擬手把": "Keyboard & mouse to gamepad", "啟用鍵鼠模擬": "Enable keyboard and mouse mapping", "自訂按鍵與滑鼠": "Customize keys and mouse", "還原預設綁定": "Restore default bindings", "鍵鼠已啟用": "Keyboard and mouse enabled", "鍵鼠已停用": "Keyboard and mouse disabled", "目前無法擷取滑鼠。": "Mouse capture is unavailable.", "無法擷取滑鼠，請再試一次。": "Could not capture the mouse. Try again.", "請先按 Esc 解除目前的滑鼠擷取。": "Press Esc to release the current mouse capture first.", "擷取遊戲滑鼠": "Capture mouse for game", "解除滑鼠擷取": "Release mouse capture", "滑鼠移動控制右搖桿": "Mouse movement controls right stick", "反轉滑鼠 Y 軸": "Invert mouse Y axis", "滑鼠靈敏度": "Mouse sensitivity", "在這裡按滑鼠鍵，或按鍵盤；Esc 取消。": "Click a mouse button here or press a key; Esc cancels.", "擷取滑鼠後可轉動視角；按 Esc 釋放游標。未擷取時，滑鼠按鍵只在遊戲影像上生效。": "Capture the mouse to aim. Press Esc to release the cursor. Without capture, mouse bindings work only over the game video.", "只有已綁定的鍵會轉成手把輸入。點回遊戲開始操作；輸入文字或切換視窗時會放開。": "Only bound keys become gamepad inputs. Click back into the game to play. Typing or switching windows releases the inputs.", "滑鼠左鍵": "Left mouse", "滑鼠中鍵": "Middle mouse", "滑鼠右鍵": "Right mouse", "滑鼠側鍵 1": "Mouse side button 1", "滑鼠側鍵 2": "Mouse side button 2", "未綁定": "Unbound", "等待輸入…": "Waiting for input…", "此鍵保留給瀏覽器、快捷鍵或急停，請改按其他鍵。": "This key is reserved for the browser, shortcuts or emergency stop. Try another key.", "清除綁定": "Clear binding", "即時手把輸出": "Live gamepad output", "鍵鼠：開": "Keyboard/mouse: On", "鍵鼠：關": "Keyboard/mouse: Off", "快捷工具": "Quick tools", "滑鼠擷取": "Capture mouse"});
     const EN_KEYS = new Map(Object.entries(EN).map(([zh,en])=>[en,zh]));
     let uiLanguage='zh-TW',activeI18n=null;
     const translateUI = text => {if(typeof text==='function')return translateUI(text());if(typeof text!=='string')return text;const key=EN_KEYS.get(text)||text;return uiLanguage==='en'?(EN[key]??key):key;};
@@ -448,11 +449,14 @@
     const GROUPS = {'0':'face','1':'face','2':'face','3':'face','12':'dpad','13':'dpad','14':'dpad','15':'dpad',
         '8':'center','9':'center','4':'leftTop','6':'leftTop','5':'rightTop','7':'rightTop',
         stick_0:'leftStick','10':'leftStick',stick_2:'rightStick','11':'rightStick'};
+    const defaultKMBindings=()=>['Space','KeyE','KeyR','KeyQ','KeyZ','KeyC','Mouse2','Mouse0','Backquote','KeyP','ShiftLeft','Mouse1','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',null,'KeyA','KeyD','KeyW','KeyS',null,null,null,null];
+    const validKMBinding=code=>typeof code==='string'&&/^(?:Mouse[0-4]|Key[A-Z]|Digit[0-9]|Numpad(?:[0-9]|Add|Subtract|Multiply|Divide|Decimal)|Arrow(?:Up|Down|Left|Right)|Space|Shift(?:Left|Right)|Backspace|Backquote|Minus|Equal|Bracket(?:Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|CapsLock|Insert|Delete|Home|End|PageUp|PageDown)$/.test(code);
     const DEFAULTS = () => ({backgroundMacro:false,language:'zh-TW',delay:3000, bgTrans:false,  gameMode:'standard', comboTaps:false, racingAutoFade:true, showHelp:true,
         splitMode:false, uiScale:1, showViewer:false, viewerScale:0.8, viewerPos:{x:'20px',y:'20px'},
         macroWindowPos:null,quickbarPos:null,quickbarLoop:false,macroEditModes:slots(()=>'simple'),panelPos:null, layoutSlot:1, layouts:slots(() => ({})), macros:slots(() => ({name:'',duration:0,events:[]})),
         layoutNames:slots(()=>''),axisTuning:[0,1].map(()=>({deadzone:0,sensitivity:1,max:1,curve:'linear',invertX:false,invertY:false})),
         buttonMap:Array.from({length:17},(_,i)=>i),physicalMapping:false,macroSpeed:1,macroRecordSource:'virtual',
+        keyboardMouse:{enabled:false,mouseLook:true,sensitivity:1,invertY:false,bindings:defaultKMBindings()},
         keyboardMacros:false,comboMacros:false,showQuickbar:true,quickbarCollapsed:true,
         macroKeys:['F3','F4','F5','F6','F7','F8'],macroCombos:[[4,0],[4,1],[4,2],[4,3],[5,0],[5,1]],
         emergencyKey:'F9',emergencyEnabled:true,holdTimeout:0,playbackLimit:0,
@@ -468,6 +472,11 @@
             const p = DEFAULTS(); const d = data && typeof data === 'object' ? data : {};
             if(['zh-TW','en'].includes(d.language))p.language=d.language;
             ['quickbarLoop','backgroundMacro','touchAutoFade','bgTrans','comboTaps','splitMode','showViewer','racingAutoFade','showHelp','physicalMapping','keyboardMacros','comboMacros','showQuickbar','quickbarCollapsed','emergencyEnabled'].forEach(k => {if (typeof d[k] === 'boolean') p[k]=d[k];});
+            if(d.keyboardMouse&&typeof d.keyboardMouse==='object'){
+                const km=d.keyboardMouse,seen=new Set();p.keyboardMouse.enabled=km.enabled===true;p.keyboardMouse.mouseLook=km.mouseLook!==false;
+                p.keyboardMouse.invertY=km.invertY===true;if(Number.isFinite(km.sensitivity))p.keyboardMouse.sensitivity=clamp(km.sensitivity,.2,4);
+                if(Array.isArray(km.bindings))p.keyboardMouse.bindings=p.keyboardMouse.bindings.map((_,i)=>{const code=km.bindings[i];if(!validKMBinding(code)||seen.has(code))return null;seen.add(code);return code;});
+            }
             p.macroSpeed=d.macroSpeed==null?1:clamp(d.macroSpeed,.25,3);
             if(['virtual','physical'].includes(d.macroRecordSource))p.macroRecordSource=d.macroRecordSource;
             if(['panel','touch'].includes(d.controlStyle))p.controlStyle=d.controlStyle;
@@ -552,6 +561,11 @@
             const value=clamp(val,type==='btn'?0:-1,1);
             if(map.get(id)===value) return;
             map.set(id,value); s.order=++this.sequence; this.onChange?.();
+        }
+        replaceSource(key,buttons,axes,priority=40) {
+            const old=this.sources.get(key),equal=(a,b)=>a.size===b.size&&[...a].every(([id,v])=>b.get(id)===v);
+            if(old&&priority===old.priority&&equal(buttons,old.buttons)&&equal(axes,old.axes))return;
+            this.sources.set(key,{buttons,axes,priority,order:++this.sequence});this.onChange?.();
         }
         clear(key) {if(this.sources.delete(key)) this.onChange?.();}
         clearAll() {this.sources.clear(); this.onChange?.();}
@@ -801,7 +815,7 @@
             const d=clone(doc.settings),defaults=DEFAULTS();
             // v15.0.0～15.0.2 完整備份沒有來源設定，仍可還原為虛擬錄製。
             if(!('macroRecordSource' in d))d.macroRecordSource='virtual';
-            for(const key of ['macroWindowPos','quickbarPos','quickbarLoop','macroEditModes','backgroundMacro','language','touchAutoFade','racingLayouts','controlStyle','touchPanelPos','touchLayouts','touchButtonSize','touchStickSize','touchHitPadding','touchOpacityLeft','touchOpacityRight','touchOpacityUtility'])if(!(key in d))d[key]=clone(defaults[key]);
+            for(const key of ['keyboardMouse','macroWindowPos','quickbarPos','quickbarLoop','macroEditModes','backgroundMacro','language','touchAutoFade','racingLayouts','controlStyle','touchPanelPos','touchLayouts','touchButtonSize','touchStickSize','touchHitPadding','touchOpacityLeft','touchOpacityRight','touchOpacityUtility'])if(!(key in d))d[key]=clone(defaults[key]);
             for(const key of Object.keys(defaults))if(!(key in d))throw Error((translateUI("備份缺少 ")+String(key)+"。"));
             MacroBackup.validate({format:'better-xcloud-macros',version:1,macros:[1,2,3,4,5,6].map(slot=>({slot,...d.macros?.[slot]}))});
             for(let s=1;s<=6;s++){
@@ -958,6 +972,99 @@
         remove(action) {this.implicitEnds.delete(action.start);this.data.events=this.data.events.filter(e=>e!==action.start&&e!==action.end);this.sync();}
     }
 
+    // One virtual source for keyboard and mouse; no changes to touch or physical inputs.
+    class KeyboardMouse {
+        constructor(app,win=window,doc=document) {
+            this.app=app;this.doc=doc;this.win=win;this.held=new Set();this.mouse=[0,0];this.capture=null;this.ownsLock=false;this.lockPending=false;this.cancelLock=false;this.lockRequest=0;this.deadline=0;
+            const on=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,passive:false,signal:app.signal});
+            on(win,'keydown',e=>this.down(e,false));on(win,'keyup',e=>this.up(e,false));
+            on(win,'pointerdown',e=>this.down(e,true));on(win,'pointerup',e=>this.up(e,true));
+            on(win,'pointercancel',e=>{if(e.pointerType==='mouse')this.release();});
+            on(win,'mousemove',e=>this.move(e));
+            for(const type of ['mousedown','mouseup','click','dblclick','auxclick','contextmenu'])on(win,type,e=>{
+                if(this.settings.bindings.includes('Mouse'+(type==='contextmenu'?2:e.button))&&this.canMouse(e)&&this.canPlay(e))this.consume(e);
+            });
+            on(win,'focusin',e=>{if(this.interactive(e)){this.release();this.unlock();}});
+            on(win,'blur',e=>{if(e.target===win)this.reset();});
+            on(doc,'pointerlockchange',()=>{
+                if(this.lockPending&&doc.pointerLockElement===doc.body){this.ownsLock=true;this.lockPending=false;if(this.cancelLock||!this.settings.enabled||doc.hidden||!doc.hasFocus())this.unlock();}
+                if(this.ownsLock&&doc.pointerLockElement!==doc.body){this.ownsLock=false;this.release();}
+            });
+            on(doc,'pointerlockerror',()=>{if(this.lockPending){this.lockPending=false;++this.lockRequest;app.notice(translateUI('無法擷取滑鼠，請再試一次。'));}});
+        }
+        get settings(){return this.app.config.prefs.keyboardMouse;}
+        get locked(){return this.ownsLock&&this.doc.pointerLockElement===this.doc.body;}
+        static reserved(code){return /^(Escape|Tab|Enter|F(?:[1-9]|1[0-2])|MetaLeft|MetaRight|ControlLeft|ControlRight|AltLeft|AltRight)$/.test(code);}
+        reserved(code){return KeyboardMouse.reserved(code)||code===this.app.config.prefs.emergencyKey||(this.app.config.prefs.keyboardMacros&&this.app.config.prefs.macroKeys.includes(code));}
+        interactive(e){return e.composedPath().some(n=>n?.matches?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"],button,a[href],[role="button"]'));}
+        cloudUI(e){return e.composedPath().includes(this.app.host);}
+        gameActive(){
+            if(this.locked)return true;
+            // CloudPad matches the whole Xbox site; do not capture keys on storefront/settings pages.
+            return Array.from(this.doc.querySelectorAll('video')).some(video=>video.readyState>=2&&!video.paused&&video.getBoundingClientRect().width>=128&&video.getBoundingClientRect().height>=96);
+        }
+        canPlay(e){return this.settings.enabled&&!this.app.backgrounded&&!this.doc.hidden&&this.doc.hasFocus()&&!this.app.layout.editing&&!this.capture&&!this.interactive(e)&&!e.isComposing&&this.gameActive();}
+        canMouse(e){return !this.cloudUI(e)&&(this.locked||e.composedPath().some(n=>n?.matches?.('video,canvas')));}
+        consume(e){e.preventDefault();e.stopImmediatePropagation();}
+        down(e,mouse){
+            if(mouse&&e.pointerType!=='mouse')return;
+            const code=mouse?'Mouse'+e.button:e.code;
+            if(this.capture){
+                if(!mouse&&code==='Escape'){this.consume(e);this.endCapture();return;}
+                if(mouse&&!e.composedPath().includes(this.capture.zone)){this.endCapture();return;}
+                if(!mouse&&(code===this.app.config.prefs.emergencyKey||code==='F2')){this.endCapture();return;}
+                    if(mouse&&e.composedPath().some(n=>n?.matches?.('button')))return;
+                this.consume(e);
+                if(!validKMBinding(code)||(!mouse&&this.reserved(code))){this.capture.unsupported();return;}
+                if(!e.repeat){const {accept}=this.capture;this.endCapture();accept(code);}return;
+            }
+            if(!validKMBinding(code)||(!mouse&&(this.reserved(code)||e.ctrlKey||e.altKey||e.metaKey)))return;
+            if(!this.canPlay(e)||(mouse&&!this.canMouse(e))||!this.settings.bindings.includes(code))return;
+            this.consume(e);if(e.repeat||this.held.has(code)||this.app.manualStart()===false)return;
+            this.held.add(code);this.publish();
+        }
+        up(e,mouse){
+            if(mouse&&e.pointerType!=='mouse')return;
+            const code=mouse?'Mouse'+e.button:e.code;
+            if(!this.held.delete(code))return;if(this.canPlay(e)&&(!mouse||this.canMouse(e)))this.consume(e);this.publish();
+        }
+        move(e){
+            if(!this.locked||!this.settings.mouseLook||!this.canPlay(e)||(!e.movementX&&!e.movementY))return;
+            if(this.app.manualStart()===false)return;this.consume(e);
+            const factor=this.settings.sensitivity/45;this.mouse=[clamp(e.movementX*factor,-1,1),clamp(e.movementY*factor*(this.settings.invertY?-1:1),-1,1)];
+            this.deadline=this.app.clock()+45;this.publish();
+        }
+        publish(){
+            const buttons=new Map(),axes=new Map(),vector=[0,0,0,0];let any=false;
+            this.settings.bindings.forEach((code,i)=>{if(!this.held.has(code))return;any=true;
+                if(i<17)buttons.set(i,1);else vector[(i-17)>>1]+=i%2? -1:1;
+            });
+            for(let side=0;side<2;side++){const x=side*2,y=x+1;let vx=vector[x],vy=vector[y];if(side===1){vx+=this.mouse[0];vy+=this.mouse[1];}
+                const d=Math.max(1,Math.hypot(vx,vy));if(vx)axes.set(x,vx/d);if(vy)axes.set(y,vy/d);}
+            if(any||axes.size)this.app.input.replaceSource('keyboard-mouse',buttons,axes,35);else this.app.input.clear('keyboard-mouse');
+        }
+        tick(now){
+            if((this.held.size||this.deadline)&&(!this.settings.enabled||this.app.layout.editing||this.app.backgrounded||this.doc.hidden||!this.doc.hasFocus()||!this.gameActive()))this.reset();
+            if(this.deadline&&now>=this.deadline){this.deadline=0;this.mouse=[0,0];this.publish();}
+        }
+        beginCapture(zone,accept,unsupported,cancel){
+            this.reset();this.capture={zone,accept,unsupported,cancel};
+        }
+        endCapture(){const old=this.capture;this.capture=null;old?.cancel();}
+        release(){this.held.clear();this.mouse=[0,0];this.deadline=0;this.app.input.clear('keyboard-mouse');}
+        reset(){this.cancelLock=true;this.endCapture();this.release();this.unlock();}
+        unlock(){if(this.locked)this.doc.exitPointerLock?.();}
+        requestLock(){
+            if(this.locked){this.reset();return;}
+            if(!this.settings.enabled||this.lockPending||!this.gameActive()||!this.doc.body?.requestPointerLock)return this.app.notice(translateUI('目前無法擷取滑鼠。'));
+            if(this.doc.pointerLockElement)return this.app.notice(translateUI('請先按 Esc 解除目前的滑鼠擷取。'));
+            // Some browsers return a promise; others deliver only pointerlockchange/error.
+            this.endCapture();this.release();(this.app.shadow?.activeElement||this.doc.activeElement)?.blur?.();this.cancelLock=false;this.lockPending=true;const request=++this.lockRequest;
+            const fail=()=>{if(request!==this.lockRequest||!this.lockPending)return;this.lockPending=false;this.app.notice(translateUI('無法擷取滑鼠，請再試一次。'));};
+            try{const result=this.doc.body.requestPointerLock();result?.catch?.(fail);}catch{fail();}
+        }
+    }
+
     class ShortcutManager {
         constructor(app) {
             this.app=app;this.comboHeld=new Set();this.keyHeld=new Set();this.blocked=new Set();this.holdSince=new Map();
@@ -1081,6 +1188,8 @@
     .toolbar-group{display:flex;align-items:center;gap:5px;white-space:nowrap}.toolbar-functions{border-left:1px solid var(--line);padding-left:8px}.toolbar-actions{border-left:1px solid var(--line);padding-left:8px;justify-self:end}
     .compact-toolbar .header{grid-template-columns:auto 1fr auto;row-gap:6px}.compact-toolbar .toolbar-modes{grid-column:2 / 4}.compact-toolbar .toolbar-functions{grid-column:1 / 3;border-left:0;padding-left:0}.compact-toolbar .toolbar-actions{grid-column:3}
     .brand{font-size:11px;letter-spacing:.8px;color:var(--green);cursor:grab;touch-action:none;padding:7px 4px}
+    .km-config{margin-top:8px}.km-config summary{cursor:pointer;padding:8px 0;font-size:12px}.km-bindings{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:5px;margin:8px 0;max-height:240px;overflow:auto}
+    .km-bind-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:3px;font-size:11px}.km-bind-row button{min-height:30px;padding:4px}.km-capture{border:1px dashed var(--green);padding:12px;margin:6px 0;font-size:12px;background:#225343;cursor:crosshair}
     .meta,.hint{font-size:10px;color:var(--muted);line-height:1.6}.hint{margin-top:8px}.status{margin-top:7px}.status:empty{display:none}
     .status button{font-size:10px;padding:4px 7px}.tabs{margin:10px 0;border-top:1px solid var(--line);padding-top:8px}
     .tools{padding:10px;background:#0a131cbb;border:1px solid var(--line);border-radius:10px;max-height:40vh;overflow:auto;overscroll-behavior:contain}
@@ -1617,9 +1726,12 @@
             this.editorCard=this.editorPage();this.panel.pages.macro.append(this.editorCard);this.mountMacroWindow();this.panel.pages.layout.append(this.layoutPage());
             this.touchSettings=this.touchSettingsPage();this.panel.pages.layout.append(this.touchSettings);
             this.quickbar=el('aside','quickbar');setLabel(this.quickbar,"aria-label",()=>translateUI('巨集快捷列'));
-            this.quickOpen=false;this.quickToggle=button('⚙',e=>{if(e.detail===0)this.setQuickOpen(!this.quickOpen);},'quick-gear');setLabel(this.quickToggle,'aria-label',()=>translateUI('巨集快捷列'));setLabel(this.quickToggle,'title',()=>translateUI('巨集快捷列'));this.quickItems=el('div','quick-items');this.quickItems.id='cloudpad-quick-items';this.quickToggle.setAttribute('aria-controls',this.quickItems.id);this.quickButtons=[];
+            this.quickOpen=false;this.quickToggle=button('⚙',e=>{if(e.detail===0)this.setQuickOpen(!this.quickOpen);},'quick-gear');setLabel(this.quickToggle,'aria-label',()=>translateUI('快捷工具'));setLabel(this.quickToggle,'title',()=>translateUI('快捷工具'));this.quickItems=el('div','quick-items');this.quickItems.id='cloudpad-quick-items';this.quickToggle.setAttribute('aria-controls',this.quickItems.id);this.quickButtons=[];
             for(let s=1;s<=6;s++){const b=button(()=>`${s}`,()=>{this.setQuickOpen(false,true);if(app.macro.playing&&app.macro.slot===s){app.macro.stop('button');this.panel.refresh();}else app.playMacro(this.p.quickbarLoop,s);});this.quickButtons.push(b);this.quickItems.append(b);}
             this.quickLoop=button(()=>'',()=>{this.p.quickbarLoop=!this.p.quickbarLoop;app.config.save();this.syncQuickbar();});this.quickItems.prepend(this.quickLoop);
+            this.quickKM=button(()=>translateUI(this.p.keyboardMouse.enabled?'鍵鼠：開':'鍵鼠：關'),()=>{if(this.setKeyboardMouse(!this.p.keyboardMouse.enabled)){this.setQuickOpen(false);this.quickToggle.blur();}});
+            this.quickLock=button(()=>translateUI('滑鼠擷取'),()=>{this.setQuickOpen(false);this.app.keyboardMouse.requestLock();});
+            this.quickItems.append(this.quickKM,this.quickLock);
             this.quickItems.append(button(()=>translateUI('新增／管理巨集'),()=>{this.setQuickOpen(false,true);this.toggleMacroWindow(true);}));this.quickItems.append(button(()=>translateUI('■ 全停'),()=>{this.setQuickOpen(false,true);app.stopAll();},'danger'));this.quickbar.append(this.quickToggle,this.quickItems);app.shadow.append(this.quickbar);this.placeFloating(this.quickbar,'quickbarPos',true);
             app.pointers.bind(this.quickToggle,event=>{const r=this.quickbar.getBoundingClientRect(),x=event.clientX,y=event.clientY;let moved=false;return{move:e=>{const dx=e.clientX-x,dy=e.clientY-y;if(!moved&&Math.hypot(dx,dy)<7)return;if(!moved){moved=true;this.quickDragging=true;this.setQuickOpen(false);}this.quickbar.style.left=`${r.left+dx}px`;this.quickbar.style.top=`${r.top+dy}px`;},end:(_,cancel)=>{this.quickDragging=false;if(moved){if(cancel){this.quickbar.style.left=`${r.left}px`;this.quickbar.style.top=`${r.top}px`;}this.positionQuickbar();if(!cancel){this.p.quickbarPos={x:this.quickbar.style.left,y:this.quickbar.style.top};app.config.save();}}else if(!cancel){this.quickToggle.focus({preventScroll:true});this.setQuickOpen(!this.quickOpen);}}};});
             window.addEventListener('pointerdown',event=>{if(this.quickOpen&&!event.composedPath().includes(this.quickbar))this.setQuickOpen(false);},{capture:true,signal:app.signal});
@@ -1648,8 +1760,60 @@
             let previous=n.value;n.onchange=()=>{if(n.value===''||!n.checkValidity()){this.app.notice((String(translateUI(label))+translateUI("：請輸入 ")+String(min)+"～"+String(max)+translateUI(" 的有效數值。")));return;}if(onChange(Number(n.value))===false)n.value=previous;else previous=n.value;};row.append(n);parent.append(row);return n;
         }
         check(parent,label,value,onChange) {const row=el('label','setting'),n=el('input');n.type='checkbox';n.checked=value;setLabel(n,"aria-label",()=>translateUI(label));let previous=n.checked;n.onchange=()=>{if(onChange(n.checked)===false)n.checked=previous;else previous=n.checked;};row.append(el('span','',()=>translateUI(label)),n);parent.append(row);return n;}
+        keyboardMousePage(page) {
+            const c=this.card(()=>translateUI('鍵鼠模擬手把'),page),km=this.app.keyboardMouse,message=this.message(c);
+            this.kmEnabled=this.check(c,'啟用鍵鼠模擬',this.p.keyboardMouse.enabled,v=>this.setKeyboardMouse(v,message));
+            c.append(el('div','hint','只有已綁定的鍵會轉成手把輸入。點回遊戲開始操作；輸入文字或切換視窗時會放開。'));
+            const section=el('details','km-config');section.append(el('summary','','自訂按鍵與滑鼠'));c.append(section);
+            const status=el('div','meta');this.kmReadout=status;
+            const mouseTools=el('div','row');this.kmLockButton=button(()=>translateUI(km.locked?'解除滑鼠擷取':'擷取遊戲滑鼠'),()=>km.requestLock());mouseTools.append(this.kmLockButton);section.append(mouseTools);
+            const change=(key,value)=>this.attempt(message,()=>this.saveChange(()=>this.p.keyboardMouse[key]=value));
+            this.check(section,'滑鼠移動控制右搖桿',km.settings.mouseLook,v=>change('mouseLook',v));
+            this.check(section,'反轉滑鼠 Y 軸',km.settings.invertY,v=>change('invertY',v));
+            this.number(section,'滑鼠靈敏度',km.settings.sensitivity,.2,4,.1,v=>change('sensitivity',v));
+            section.append(el('div','hint','擷取滑鼠後可轉動視角；按 Esc 釋放游標。未擷取時，滑鼠按鍵只在遊戲影像上生效。'));
+            const zone=el('div','km-capture','在這裡按滑鼠鍵，或按鍵盤；Esc 取消。');zone.hidden=true;
+            zone.oncontextmenu=e=>e.preventDefault();zone.onauxclick=e=>e.preventDefault();section.append(zone);
+            const list=el('div','km-bindings'),binds=[],label=i=>i<17?this.controlName({type:'btn',id:i}):['LS ←','LS →','LS ↑','LS ↓','RS ←','RS →','RS ↑','RS ↓'][i-17];
+            const name=code=>code?.startsWith('Mouse')?translateUI(['滑鼠左鍵','滑鼠中鍵','滑鼠右鍵','滑鼠側鍵 1','滑鼠側鍵 2'][Number(code.at(-1))]):code?.replace(/^(Key|Digit)/,'')||translateUI('未綁定');
+            const refresh=()=>binds.forEach((b,i)=>setText(b,()=>name(km.settings.bindings[i])));
+            const assign=(i,code)=>this.attempt(message,()=>this.saveChange(()=>{const a=km.settings.bindings;for(let j=0;j<a.length;j++)if(code&&a[j]===code)a[j]=null;a[i]=code;}));
+            for(let i=0;i<25;i++){
+                const row=el('div','km-bind-row'),b=button(()=>name(km.settings.bindings[i]),()=>{
+                    km.beginCapture(zone,code=>{assign(i,code);refresh();b.focus();},()=>setText(message,()=>translateUI('此鍵保留給瀏覽器、快捷鍵或急停，請改按其他鍵。')),()=>{zone.hidden=true;b.classList.remove('on');refresh();});
+                    zone.hidden=false;b.classList.add('on');setText(b,()=>translateUI('等待輸入…'));setText(message,()=>'');
+                });
+                setLabel(b,'aria-label',()=>label(i)+' · '+name(km.settings.bindings[i]));binds.push(b);
+                const clear=button('×',()=>{km.endCapture();assign(i,null);refresh();});setLabel(clear,'aria-label',()=>translateUI('清除綁定')+' '+label(i));
+                row.append(el('span','',label),b,clear);list.append(row);
+            }
+            section.ontoggle=()=>{if(!section.open)km.endCapture();};section.append(list);
+            section.append(button(()=>translateUI('還原預設綁定'),()=>{this.attempt(message,()=>this.saveChange(()=>km.settings.bindings=defaultKMBindings()));refresh();}));
+            c.append(status);
+        }
+        setKeyboardMouse(enabled,message=null) {
+            const km=this.app.keyboardMouse,previous=km.settings.enabled;
+            km.reset();km.settings.enabled=enabled;
+            if(!this.app.config.save()){km.settings.enabled=previous;this.app.notice(translateUI('儲存失敗，已恢復原設定。'));return false;}
+            if(this.kmEnabled)this.kmEnabled.checked=enabled;
+            if(message)setText(message,()=>translateUI(enabled?'鍵鼠已啟用':'鍵鼠已停用'));
+            this.syncQuickbar();return true;
+        }
+        refreshKeyboardMouse(){
+            const km=this.app.keyboardMouse;if(!km)return;
+            if(this.kmEnabled)this.kmEnabled.checked=km.settings.enabled;
+            if(this.kmLockButton){
+                this.kmLockButton.disabled=!km.settings.enabled;
+                setText(this.kmLockButton,()=>translateUI(km.locked?'解除滑鼠擷取':'擷取遊戲滑鼠'));
+            }
+            if(this.kmReadout&&!this.panel.collapsed&&this.panel.tab==='input'){
+                const {buttons,axes}=this.app.input.snapshot(key=>key==='keyboard-mouse');
+                const pressed=buttons.flatMap((v,i)=>v?[LABELS[i]]:[]).join(' ');
+                setText(this.kmReadout,()=>translateUI('即時手把輸出')+': '+(pressed||'—')+' · LS '+axes.slice(0,2).map(x=>Math.round(x*100)+'%').join(' / ')+' · RS '+axes.slice(2).map(x=>Math.round(x*100)+'%').join(' / '));
+            }
+        }
         inputPage() {
-            const page=el('div');this.tuningSide=0;const c=this.card(()=>translateUI('搖桿曲線與死區'),page);this.tuningBody=el('div');this.tuningMessage=this.message(c);
+            const page=el('div');this.keyboardMousePage(page);this.tuningSide=0;const c=this.card(()=>translateUI('搖桿曲線與死區'),page);this.tuningBody=el('div');this.tuningMessage=this.message(c);
             this.select(c,()=>translateUI('調整搖桿'),[[0,()=>translateUI('LS 左搖桿')],[1,()=>translateUI('RS 右搖桿')]],0,v=>{this.tuningSide=Number(v);this.renderTuning();});c.append(this.tuningBody);this.renderTuning();
             const map=this.card(()=>translateUI('按鍵重新映射'),page);this.mappingMessage=this.message(map);
             this.check(map,()=>translateUI('實體手把也套用映射與曲線'),this.p.physicalMapping,on=>this.attempt(this.mappingMessage,()=>this.saveChange(()=>this.p.physicalMapping=on)));
@@ -2046,11 +2210,11 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
             this.quickbar.dataset.edge=r.left+r.width/2<innerWidth/2?'left':'right';this.quickbar.dataset.direction=down>=up?'down':'up';this.quickbar.style.setProperty('--quick-room',`${Math.max(down,up)}px`);
         }
         syncQuickbar() {
-            if(!this.quickbar)return;setText(this.quickLoop,()=>this.p.quickbarLoop?translateUI('↻ 循環'):translateUI('▶ 單次'));this.quickLoop.setAttribute('aria-pressed',String(this.p.quickbarLoop));this.quickLoop.hidden=!Object.values(this.p.macros).some(m=>m.events.length);this.quickbar.hidden=!this.p.showQuickbar;if(this.quickbar.hidden)this.quickOpen=false;this.quickItems.hidden=!this.quickOpen;this.quickToggle.setAttribute('aria-expanded',String(this.quickOpen));this.quickToggle.dataset.active=String(this.app.macro.playing||this.app.macro.recording);this.positionQuickbar();
+            if(!this.quickbar)return;setText(this.quickLoop,()=>this.p.quickbarLoop?translateUI('↻ 循環'):translateUI('▶ 單次'));this.quickLoop.setAttribute('aria-pressed',String(this.p.quickbarLoop));this.quickLoop.hidden=!Object.values(this.p.macros).some(m=>m.events.length);this.quickbar.hidden=!this.p.showQuickbar;if(this.quickbar.hidden)this.quickOpen=false;this.quickItems.hidden=!this.quickOpen;this.quickToggle.setAttribute('aria-expanded',String(this.quickOpen));this.quickToggle.dataset.active=String(this.app.macro.playing||this.app.macro.recording);this.quickKM.classList.toggle('on',this.p.keyboardMouse.enabled);this.quickKM.setAttribute('aria-pressed',String(this.p.keyboardMouse.enabled));setText(this.quickKM,()=>translateUI(this.p.keyboardMouse.enabled?'鍵鼠：開':'鍵鼠：關'));this.quickLock.hidden=!this.p.keyboardMouse.enabled;this.positionQuickbar();
             this.quickButtons.forEach((b,i)=>{const m=this.p.macros[i+1];b.hidden=!m.events.length;setText(b,()=>`${this.app.macro.playing&&this.app.macro.slot===i+1&&this.app.macro.loop?'↻ ':''}${i+1} ${m.name||translateUI('未命名')}`);setLabel(b,'title',()=>m.name||(translateUI("巨集 ")+String(i+1)));b.disabled=this.app.macro.recording||this.app.layout.editing||!m.events.length;b.classList.toggle('on',this.app.macro.playing&&this.app.macro.slot===i+1);});
         }
         tick(now) {
-            if(now-this.lastTick<100)return;this.lastTick=now;this.syncQuickbar();this.syncEditorSource();if(this.restoreButton)this.restoreButton.disabled=this.busy()||this.app.layout.editing;
+            if(now-this.lastTick<100)return;this.lastTick=now;this.syncQuickbar();this.refreshKeyboardMouse();this.syncEditorSource();if(this.restoreButton)this.restoreButton.disabled=this.busy()||this.app.layout.editing;
             if(this.app.shadow.activeElement!==this.layoutName)this.layoutName.value=this.p.layoutNames[this.p.layoutSlot];
             if(this.panel.tab!=='diagnostics'||this.panel.collapsed)return;
             const a=this.app,raw=a.rawSnapshot(),out=a.input.snapshot(),real=a.physical.state;
@@ -2090,7 +2254,7 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
             },{signal:this.signal});
             this.panel=new ControlPanel(this);this.viewer=new ViewerHUD(this);this.racingView=new RacingRenderer(this);
             this.touch=new TouchLayout(this);this.panel.refresh();
-            this.shortcuts=new ShortcutManager(this);this.advanced=new AdvancedTools(this);
+            this.keyboardMouse=new KeyboardMouse(this);this.shortcuts=new ShortcutManager(this);this.advanced=new AdvancedTools(this);
             try {this.virtual.install();} catch(e) {this.notice(translateUI('無法掛接虛擬手把。請停用其他手把腳本後重新整理。'));throw e;}
             this.bindEvents();this.loop();
             if(this.warnings.length)this.notice(this.warnings.join(' '));
@@ -2129,7 +2293,7 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
         }
         vibrate(pattern) {try{navigator.vibrate?.(pattern);}catch{}}
         stopAll(reason='stop-all') {
-            this.cancelBackgroundPump();this.macro.stop(reason);this.pointers.cancelAll();this.panel?.cancelTaps();this.auto.stop();this.racing.stop();this.input.clearAll();
+            this.keyboardMouse?.reset();this.cancelBackgroundPump();this.macro.stop(reason);this.pointers.cancelAll();this.panel?.cancelTaps();this.auto.stop();this.racing.stop();this.input.clearAll();
             this.lastRaceContact=-Infinity;this.panelPointers.clear();this.panelWakeUntil=-Infinity;
             if(this.panel)this.updatePanelFade(this.clock());
             this.panel?.refreshStatus();
@@ -2138,7 +2302,7 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
         cancelBackgroundPump() {clearTimeout(this.backgroundTimer);this.backgroundTimer=null;}
         returnForeground() {this.backgrounded=false;this.cancelBackgroundPump();this.panel?.refreshStatus();}
         leaveForeground() {
-            this.backgrounded=true;this.shortcuts?.keyHeld.clear();this.shortcuts?.comboHeld.clear();
+            this.backgrounded=true;this.keyboardMouse?.reset();this.shortcuts?.keyHeld.clear();this.shortcuts?.comboHeld.clear();
             if(!this.config.prefs.backgroundMacro||!this.macro.playing){this.suspend(this.config.prefs.backgroundMacro?'focus-idle':'focus-off');return;}
             // Preserve only the macro source; never retain a finger or automated hold.
             this.pointers.cancelAll();this.panel.cancelTaps();this.auto.stop();this.racing.stop();
@@ -2267,7 +2431,7 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
             const diagnosing=this.panel.tab==='diagnostics'&&!this.panel.collapsed;
             const shouldOverride=this.physical.connected&&now-this.physical.lastActivity<2500&&now>=this.manualUntil&&!this.layout.editing&&!this.pointers.busy&&!this.macro.recording&&!diagnosing;
             if(shouldOverride!==this.override){this.override=shouldOverride;if(!shouldOverride)this.panel.refresh();}
-            this.auto.tick(now);this.macro.tick(now);
+            this.keyboardMouse.tick(now);this.auto.tick(now);this.macro.tick(now);
             this.shortcuts.tick(now);this.advanced.tick(now);
             const virtualState=this.rawSnapshot();
             const combo=!this.macro.recording&&((virtualState.buttons[10]>0.05&&virtualState.buttons[11]>0.05)||(this.physical.state.buttons[10]>0.05&&this.physical.state.buttons[11]>0.05));
@@ -2291,7 +2455,7 @@ ${translateUI('有未儲存的修改。切換前要如何處理？')}`),actions=
 
     // 測試可載入純邏輯類別，不啟動 DOM，也不改寫真實 navigator。
     if(typeof module==='object'&&module.exports) {
-        module.exports={readDevVersion,I18n,translateUI,ConfigStore,InputManager,VirtualGamepad,PhysicalGamepadMonitor,ButtonAutomation,MacroEngine,MacroBackup,MacroTimeline,MacroDraft,ConfigurationBackup,InputPipeline,LayoutManager,PointerManager,RacingController,App};return;
+        module.exports={readDevVersion,I18n,translateUI,ConfigStore,InputManager,VirtualGamepad,PhysicalGamepadMonitor,ButtonAutomation,MacroEngine,MacroBackup,MacroTimeline,MacroDraft,ConfigurationBackup,InputPipeline,LayoutManager,PointerManager,RacingController,KeyboardMouse,App};return;
     }
     if(window.top!==window.self)return;
     // Install at document-start, before the stream registers its focus-loss handlers.
